@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Word Grove — grow a garden with words</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f241a;color:#eef6ee;min-height:100vh}
+body[data-theme="summer"]{background:#2a1f0a;color:#fff6d8}
+body[data-theme="autumn"]{background:#2b1408;color:#ffe9c9}
+body[data-theme="winter"]{background:#0e1a2e;color:#e6f0ff}
+header{display:flex;gap:10px;align-items:center;padding:12px 16px;background:#143527;border-bottom:2px solid #2c6b4a;flex-wrap:wrap}
+body[data-theme="summer"] header{background:#4a3208;border-color:#c98f1b}
+body[data-theme="autumn"] header{background:#4a2208;border-color:#c96a1b}
+body[data-theme="winter"] header{background:#12263f;border-color:#4a7ab8}
+h1{font-size:21px;margin:0} h1 small{font-size:12px;color:#bfe8c9;font-weight:400}
+.pill{background:#0f241a;border:1px solid #2c6b4a;border-radius:999px;padding:6px 11px;font-size:13px;white-space:nowrap}
+.pill b{color:#ffd166}
+main{max-width:960px;margin:0 auto;padding:16px}
+.card{background:#143527;border:1px solid #2c6b4a;border-radius:14px;padding:16px;margin:12px 0}
+body[data-theme="summer"] .card{background:#3a2a08;border-color:#c98f1b}
+body[data-theme="autumn"] .card{background:#3a1c08;border-color:#c96a1b}
+body[data-theme="winter"] .card{background:#12263f;border-color:#4a7ab8}
+.card h2{margin:0 0 8px;font-size:17px;color:#ffd166}
+.card p{margin:6px 0;line-height:1.55;font-size:14px}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-weight:700;background:#ffd166;color:#3a2a00;font-size:14px;margin:3px}
+button.ghost{background:#0f241a;color:#fff;border:1px solid #2c6b4a}
+button:disabled{opacity:.4;cursor:default}
+button.on{background:#2ee6a8;color:#06281c}
+select{padding:9px;border-radius:10px;border:1px solid #2c6b4a;background:#0f241a;color:#fff;font-size:14px;margin:3px}
+.layout{display:grid;grid-template-columns:1fr 300px;gap:14px;align-items:start}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}
+#grid{display:grid;gap:7px;justify-content:center;margin:8px 0}
+.cell{width:56px;height:56px;border-radius:12px;border:2px solid #2c6b4a;background:#1d4a30;color:#fff;font-size:24px;font-weight:800;cursor:pointer}
+.cell:hover{border-color:#ffd166}
+.cell.sel{background:#ffd166;color:#3a2a00;border-color:#fff}
+.cell.bloom{border-color:#ffd166;box-shadow:0 0 0 2px #ffd166 inset}
+.cell.bloom::after{content:"*";display:block;font-size:12px;line-height:0;color:#ffd166}
+#word{font-size:30px;font-weight:800;letter-spacing:6px;color:#ffd166;min-height:42px;text-align:center}
+#msg{min-height:26px;font-weight:700;text-align:center;margin:6px 0}
+#msg.good{color:#2ee6a8} #msg.bad{color:#ff8a8a}
+#garden{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+.plot{height:52px;border-radius:10px;background:#0f241a;border:1px dashed #2c6b4a;display:flex;align-items:center;justify-content:center;font-size:11px;color:#7fb08a;text-align:center;padding:2px}
+.plot.grown{border-style:solid;background:#1d4a30}
+.flower{width:30px;height:30px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff}
+#found{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+#found span{background:#123f31;border:1px solid #2ee6a8;color:#a9f5d6;border-radius:999px;padding:4px 9px;font-size:12px}
+#bar{height:10px;background:#0f241a;border-radius:999px;overflow:hidden;margin:8px 0}
+#bar i{display:block;height:100%;background:#2ee6a8;width:0%}
+.small{font-size:12px;color:#b9d8bf;line-height:1.5}
+.center{text-align:center}
+</style></head><body data-theme="spring">
+<header>
+<h1>Word Grove <small>— grow a garden with words</small></h1>
+<span class="pill">Score <b id="score">0</b></span>
+<span class="pill">Best <b id="best">0</b></span>
+<span class="pill">Level <b id="level">1</b> • <span id="season">Spring</span></span>
+<span class="pill">Goal <b id="goal">0/12</b> plants</span>
+<span class="pill">Time <b id="time">180</b>s</span>
+<span class="pill">Streak <b id="streak">0</b> • Combo <b id="combo">x1</b></span>
+</header>
+<main>
+<div class="card" id="intro">
+<h2>How to play — 1 minute to learn</h2>
+<p><b>1.</b> Click letters on the grid to spell a word. Letters must touch — sideways, up, down or diagonally — and each letter can be used once per word. Click the last letter again to undo it.</p>
+<p><b>2.</b> Words of <b>3 letters or more</b> that are real words plant a flower in your garden. Longer words score more. Gold-star plots are <b>bloom plots — double points</b>.</p>
+<p><b>3.</b> Planted letters regrow as fresh letters, so the garden never runs out. Chain valid words in a row to build a <b>streak</b> — your combo multiplier grows to x2. Every 5 words you level up and the season changes: Spring → Summer → Autumn → Winter.</p>
+<p><b>Goal:</b> in Timed / Daily mode, plant <b>12 flowers or reach 500 points in 3 minutes</b>. In Endless mode there is no clock — just grow the biggest garden you can.</p>
+<div class="center">
+<label>Mode:
+<select id="modeSel"><option value="timed">Timed (3 min)</option><option value="daily">Daily Seed</option><option value="endless">Endless</option></select></label>
+<label>Difficulty:
+<select id="diffSel"><option value="easy">Easy — 5x5</option><option value="normal" selected>Normal — 6x6</option><option value="hard">Hard — 7x7</option></select></label>
+<label>Theme:
+<select id="themeSel"><option value="spring">Spring</option><option value="summer" disabled>Summer — unlock 200 pts</option><option value="autumn" disabled>Autumn — unlock 400 pts</option><option value="winter" disabled>Winter — unlock 600 pts</option></select></label>
+<br>
+<button id="startBtn">Start growing</button>
+<button class="ghost" id="soundBtn">Sound: on</button>
+</div>
+<p class="small">Original game, made for the make.fun “Build a Word Game People Want to Play” bounty. One offline file — no downloads, no account, no network needed to play. Your best score is saved on this device only.</p>
+</div>
+
+<div class="layout">
+<div class="card">
+<div id="grid"></div>
+<div id="word"></div>
+<div id="msg">Pick a mode above and press Start growing.</div>
+<div class="center">
+<button id="submitBtn">Plant word (Enter)</button>
+<button class="ghost" id="clearBtn">Clear (Esc)</button>
+<button class="ghost" id="newBtn">New garden</button>
+</div>
+<div id="bar"><i></i></div>
+<p class="small center" id="goalText">Goal: 12 plants or 500 points before the clock runs out.</p>
+</div>
+
+<div class="card">
+<h2>Your garden</h2>
+<div id="garden"></div>
+<h2>Words you planted</h2>
+<div id="found"><span class="small">None yet — spell your first word!</span></div>
+<p class="small">Bloom plots (gold stars) pay double. A word you already planted does not count twice. New letters regrow where you harvested, so look for fresh words after every plant.</p>
+<p class="small" id="dailyNote"></p>
+</div>
+</div>
+
+<div class="card" id="end" style="display:none">
+<h2 id="endTitle">Garden complete!</h2>
+<p id="endScore"></p>
+<p id="endDetail"></p>
+<div class="center"><button id="againBtn">Play again</button>
+<button class="ghost" id="endlessBtn">Keep going — Endless mode</button></div>
+</div>
+</main>
+<script>
+// Word Grove — original word game. Dictionary of common 3-6 letter words.
+const WORDS=["ABLE","ABOUT","ABOVE","ACORN","ACTOR","ADD","ADULT","AFTER","AGAIN","AGE","AGENT","AIR","ALARM","ALBUM","ALERT","ALIKE","ALIVE","ALL","ALLOW","ALONE","ALONG","ALPHA","ALSO","ALTAR","AMBER","AMONG","ANCIENT","ANGEL","ANGER","ANGLE","ANGRY","ANIMAL","ANSWER","ANT","APART","APPLE","APPLY","APRIL","ARCH","AREA","ARGUE","ARISE","ARM","ARMY","AROUND","ARROW","ART","ASH","ASIDE","ASK","ASLEEP","ATOM","ATTACK","AUNT","AUTHOR","AUTUMN","AWAKE","AWARD","AWARE","AWAY","BABY","BACK","BAD","BAG","BAKE","BALL","BAND","BANK","BAR","BARE","BARK","BARN","BASE","BASIC","BASKET","BATH","BAY","BEACH","BEAM","BEAN","BEAR","BEARD","BEAST","BEAT","BEAUTY","BECOME","BED","BEE","BEEF","BEEN","BEER","BEFORE","BEGAN","BEGIN","BEHIND","BEING","BELIEF","BELL","BELONG","BELOW","BELT","BENCH","BEND","BERRY","BEST","BET","BETTER","BEYOND","BIBLE","BIG","BILL","BIRD","BIRTH","BIT","BITE","BLACK","BLADE","BLAME","BLANK","BLAST","BLESS","BLIND","BLOCK","BLOOD","BLOOM","BLUE","BOARD","BOAT","BODY","BOIL","BOLD","BOLT","BOMB","BOND","BONE","BOOK","BOOST","BOOT","BORDER","BORN","BORROW","BOSS","BOTH","BOTTLE","BOTTOM","BOUGHT","BOUNCE","BOWL","BOX","BOY","BRAIN","BRANCH","BRAND","BRAVE","BREAD","BREAK","BREATH","BREEZE","BRICK","BRIDGE","BRIEF","BRIGHT","BRING","BROAD","BROKE","BROOK","BROOM","BROTHER","BROWN","BRUSH","BUBBLE","BUCKET","BUDGET","BUILD","BULB","BULK","BULL","BUMP","BUNCH","BURN","BURST","BUS","BUSH","BUSY","BUT","BUTTER","BUTTON","BUY","BUZZ","CABIN","CABLE","CAKE","CALL","CALM","CAME","CAMP","CAN","CANAL","CANDY","CAP","CAPITAL","CAPTAIN","CAR","CARD","CARE","CARRY","CART","CASE","CASH","CAST","CAT","CATCH","CATTLE","CAUSE","CAVE","CEIL","CELL","CENT","CENTER","CENTRAL","CENTURY","CHAIN","CHAIR","CHALK","CHANCE","CHANGE","CHANNEL","CHAOS","CHAPTER","CHARGE","CHARM","CHART","CHASE","CHEAP","CHECK","CHEEK","CHEER","CHEESE","CHEF","CHEST","CHICK","CHIEF","CHILD","CHILL","CHIN","CHIP","CHOICE","CHOOSE","CHOP","CHURCH","CIRCLE","CITY","CIVIL","CLAIM","CLASS","CLEAN","CLEAR","CLERK","CLEVER","CLICK","CLIENT","CLIFF","CLIMB","CLOCK","CLOSE","CLOTH","CLOUD","CLUB","CLUE","COACH","COAL","COAST","COAT","CODE","COFFEE","COIN","COLD","COLLAR","COLLECT","COLLEGE","COLONY","COLOR","COLUMN","COMB","COME","COMFORT","COMIC","COMMAND","COMMENT","COMMON","COMPANY","COMPARE","COMPETE","COMPLETE","COMPLEX","COMPOSE","CONCERT","CONDITION","CONFIRM","CONNECT","CONSIDER","CONTACT","CONTAIN","CONTENT","CONTEST","CONTEXT","COOK","COOL","COPY","CORD","CORE","CORN","CORNER","CORRECT","COST","COTTON","COUCH","COULD","COUNT","COUNTY","COUPLE","COURAGE","COURSE","COURT","COVER","CRACK","CRAFT","CRANE","CRASH","CRAZY","CREAM","CREATE","CREDIT","CREEK","CREW","CRIME","CRISIS","CRITIC","CROP","CROSS","CROWD","CROWN","CRUCIAL","CRY","CULTURE","CUP","CURE","CURIOUS","CURRENT","CURTAIN","CURVE","CUT","CYCLE","DAD","DAILY","DAIRY","DAMAGE","DANCE","DANGER","DARE","DARK","DATA","DATE","DAUGHTER","DAWN","DAY","DEAD","DEAL","DEAR","DEATH","DEBATE","DEBT","DECIDE","DECISION","DECK","DECLARE","DEEP","DEER","DEFENSE","DEFINE","DEGREE","DELAY","DELIVER","DEMAND","DEMOCRACY","DENY","DEPART","DEPEND","DEPOSIT","DESERT","DESIGN","DESIRE","DESK","DESPITE","DETAIL","DETECT","DETERMINE","DEVELOP","DEVICE","DEVIL","DIARY","DIE","DIET","DIFFERENT","DIFFICULT","DIG","DIGITAL","DIM","DINNER","DIRECT","DIRTY","DISCOVER","DISCUSS","DISEASE","DISH","DISK","DISPLAY","DISTANCE","DISTINCT","DISTRICT","DIVE","DIVIDE","DO","DOCTOR","DOG","DOLL","DOLLAR","DOOR","DOUBLE","DOUBT","DOWN","DOZEN","DRAFT","DRAG","DRAIN","DRAMA","DRAW","DREAM","DRESS","DRIFT","DRILL","DRINK","DRIVE","DROP","DRUM","DRY","DUCK","DUE","DUST","DUTY","EACH","EAGER","EAR","EARLY","EARN","EARTH","EASE","EAST","EASY","EAT","ECHO","ECONOMY","EDGE","EDITOR","EDUCATION","EFFECT","EFFORT","EGG","EIGHT","EITHER","ELBOW","ELDER","ELECT","ELEMENT","ELEPHANT","ELSE","EMAIL","EMERGENCY","EMOTION","EMPIRE","EMPLOY","EMPTY","ENABLE","END","ENEMY","ENERGY","ENGINE","ENGINEER","ENGLAND","ENJOY","ENOUGH","ENTER","ENTIRE","ENTRY","ENVIRONMENT","EPISODE","EQUAL","EQUIPMENT","ERROR","ESCAPE","ESSAY","ESSENTIAL","ESTABLISH","ESTATE","ESTIMATE","EVEN","EVENING","EVENT","EVERY","EVIDENCE","EXACT","EXAM","EXAMPLE","EXCEPT","EXCHANGE","EXCITE","EXCUSE","EXECUTIVE","EXERCISE","EXIST","EXIT","EXPAND","EXPECT","EXPENSE","EXPERIENCE","EXPERT","EXPLAIN","EXPLORE","EXPORT","EXPRESS","EXTEND","EXTRA","EYE","FACE","FACT","FACTOR","FACTORY","FAIL","FAIR","FAITH","FALL","FALSE","FAMILY","FAMOUS","FAN","FANCY","FAR","FARM","FASHION","FAST","FAT","FATE","FATHER","FAULT","FAVOR","FEAR","FEAST","FEATHER","FEATURE","FEDERAL","FEE","FEED","FEEL","FELLOW","FEMALE","FENCE","FESTIVAL","FEW","FIELD","FIERCE","FIFTEEN","FIFTH","FIFTY","FIGHT","FIGURE","FILE","FILL","FILM","FINAL","FINANCE","FIND","FINE","FINGER","FINISH","FIRE","FIRM","FIRST","FISH","FIT","FIX","FLAG","FLAME","FLASH","FLAT","FLAVOR","FLEET","FLESH","FLIGHT","FLOAT","FLOOD","FLOOR","FLOW","FLOWER","FLU","FLY","FOCUS","FOG","FOLD","FOLK","FOLLOW","FOOD","FOOL","FOOT","FOR","FORCE","FOREIGN","FOREST","FORGET","FORM","FORMAL","FORMER","FORTH","FORTUNE","FORWARD","FOUND","FOUR","FRAME","FRANCE","FREE","FREEDOM","FREEZE","FRESH","FRIEND","FRONT","FROST","FRUIT","FUEL","FULL","FUN","FUND","FUNNY","FUR","FURNITURE","FURTHER","FUTURE","GAIN","GAME","GAP","GARDEN","GAS","GATE","GATHER","GAVE","GEAR","GEM","GENERAL","GENTLE","GERMAN","GET","GHOST","GIANT","GIFT","GIRL","GIVE","GLAD","GLASS","GLOBAL","GLORY","GLOVE","GO","GOAL","GOAT","GOD","GOLD","GOLF","GONE","GOOD","GOT","GOVERN","GRAB","GRACE","GRADE","GRAIN","GRAM","GRAND","GRANT","GRAPE","GRAPH","GRASS","GRATEFUL","GRAVE","GRAY","GREAT","GREEN","GREET","GREW","GRID","GRIEF","GRILL","GRIN","GRIP","GROCERY","GROUND","GROUP","GROW","GROWTH","GUARD","GUESS","GUEST","GUIDE","GUILTY","GUITAR","GUN","GUY","HABIT","HAIR","HALF","HALL","HAND","HANDLE","HANG","HAPPEN","HAPPY","HARBOR","HARD","HARM","HARVEST","HAT","HATE","HAVE","HAWK","HEAD","HEAL","HEALTH","HEAR","HEART","HEAT","HEAVY","HEIGHT","HELD","HELLO","HELP","HER","HERE","HERO","HIDDEN","HIGH","HIGHWAY","HILL","HINT","HIRE","HISTORY","HIT","HOBBY","HOLD","HOLE","HOLIDAY","HOME","HONEST","HONEY","HONOR","HOPE","HORIZON","HORN","HORSE","HOSPITAL","HOST","HOT","HOTEL","HOUR","HOUSE","HOW","HUGE","HUMAN","HUMOR","HUNGER","HUNT","HURRY","HURT","HUSBAND","ICE","ICON","IDEA","IDEAL","IDENTITY","IF","IGNORE","IMAGE","IMAGINE","IMPACT","IMPORTANT","IMPROVE","IN","INCH","INCLUDE","INCOME","INCREASE","INDEED","INDEX","INDICATE","INDUSTRY","INFANT","INFORM","INITIAL","INJURY","INNER","INPUT","INSECT","INSIDE","INSIGHT","INSIST","INSPIRE","INSTALL","INSTANCE","INSTANT","INSTEAD","INSTRUMENT","INSULT","INSURANCE","INTEND","INTEREST","INTERNAL","INTERNATIONAL","INTERNET","INTERPRET","INTERVIEW","INTO","INTRODUCE","INVENT","INVEST","INVITE","INVOLVE","IRON","ISLAND","ISSUE","IT","ITEM","ITS","ITSELF","JACKET","JAZZ","JEAN","JELLY","JEWEL","JOB","JOIN","JOINT","JOKE","JOURNAL","JOURNEY","JOY","JUDGE","JUICE","JULY","JUMP","JUNE","JUNIOR","JUST","JUSTICE","KEEP","KEY","KICK","KID","KILL","KIND","KING","KISS","KITCHEN","KNEE","KNEW","KNIFE","KNOCK","KNOW","LAB","LABEL","LABOR","LACK","LADDER","LADY","LAKE","LAMP","LAND","LANDSCAPE","LANGUAGE","LAP","LARGE","LAST","LATE","LAUGH","LAUNCH","LAW","LAWN","LAYER","LAZY","LEAD","LEADER","LEAF","LEAGUE","LEAN","LEARN","LEAST","LEATHER","LEAVE","LECTURE","LEFT","LEG","LEGAL","LEGEND","LEMON","LEND","LENGTH","LESS","LESSON","LET","LETTER","LEVEL","LIBRARY","LIFE","LIFT","LIGHT","LIKE","LIKELY","LIMIT","LINE","LINK","LION","LIP","LIQUID","LIST","LISTEN","LITTLE","LIVE","LOAD","LOAN","LOCAL","LOCATE","LOCK","LOG","LONE","LONG","LOOK","LOOSE","LORD","LOSE","LOSS","LOT","LOUD","LOVE","LOW","LUCK","LUNCH","MACHINE","MAD","MAGIC","MAGNET","MAIL","MAIN","MAJOR","MAKE","MALE","MALL","MAN","MANAGE","MANNER","MANY","MAP","MARCH","MARGIN","MARK","MARKET","MARRY","MASK","MASS","MASTER","MATCH","MATE","MATH","MATTER","MAY","MAYBE","ME","MEAL","MEAN","MEANT","MEASURE","MEAT","MEDIA","MEET","MELLOW","MEMBER","MEMORY","MENTAL","MENTION","MENU","MERCY","MERGE","MERIT","MESS","MESSAGE","METAL","METHOD","METRO","MIDDLE","MIGHT","MILD","MILE","MILK","MILL","MIND","MINE","MINISTER","MINOR","MINUTE","MIRROR","MISS","MISTAKE","MIX","MODE","MODEL","MODERN","MODEST","MOMENT","MONEY","MONITOR","MONKEY","MONTH","MOOD","MOON","MORAL","MORE","MORNING","MOST","MOTHER","MOTION","MOTOR","MOUNTAIN","MOUSE","MOUTH","MOVE","MOVIE","MUCH","MUD","MUSIC","MUST","MY","MYSELF","NAIL","NAME","NARROW","NATION","NATIVE","NATURE","NEAR","NEAT","NECESSARY","NECK","NEED","NEGATIVE","NEIGHBOR","NERVE","NEST","NET","NETWORK","NEVER","NEW","NEWS","NEXT","NICE","NIGHT","NINE","NO","NOBLE","NOBODY","NOD","NOISE","NONE","NOON","NORTH","NOSE","NOTE","NOTHING","NOTICE","NOVEL","NOW","NUMBER","NURSE","NUT","OAK","OBJECT","OBLIGATION","OBSERVE","OBTAIN","OBVIOUS","OCCASION","OCEAN","OCTOBER","ODD","OF","OFF","OFFER","OFFICE","OFFICER","OFTEN","OIL","OLD","ON","ONCE","ONE","ONION","ONLY","OPEN","OPERA","OPINION","OPPORTUNITY","OPPOSITE","OPTION","OR","ORANGE","ORDER","ORDINARY","ORGAN","ORIGIN","OTHER","OUR","OUT","OUTCOME","OUTER","OUTPUT","OUTSIDE","OVER","OWN","OWNER","PACE","PACK","PAGE","PAIN","PAINT","PAIR","PALACE","PALE","PANEL","PANIC","PAPER","PARENT","PARK","PART","PARTNER","PARTY","PASS","PAST","PATH","PATIENT","PATTERN","PAY","PEACE","PEAK","PEANUT","PEAR","PEOPLE","PEPPER","PER","PERFECT","PERFORM","PERHAPS","PERIOD","PERMIT","PERSON","PET","PHASE","PHONE","PHOTO","PHRASE","PHYSICAL","PIANO","PICK","PICNIC","PIECE","PIG","PILE","PILOT","PIN","PINK","PIPE","PITCH","PLACE","PLAIN","PLAN","PLANE","PLANET","PLANT","PLASTIC","PLATE","PLAY","PLEASANT","PLEASE","PLENTY","PLOT","PLUS","POCKET","POEM","POET","POINT","POLICE","POLICY","POLITE","POND","POOL","POOR","POP","POPULAR","PORK","PORT","POSE","POSITION","POSITIVE","POSSESS","POSSIBLE","POST","POT","POTATO","POUND","POUR","POWDER","POWER","PRACTICE","PRAISE","PRAY","PRECIOUS","PREDICT","PREFER","PREPARE","PRESENT","PRESIDENT","PRESS","PRESSURE","PRETTY","PREVENT","PRICE","PRIDE","PRIEST","PRIME","PRINT","PRIOR","PRISON","PRIVATE","PRIZE","PROBLEM","PROCESS","PRODUCE","PRODUCT","PROFESSION","PROFILE","PROFIT","PROGRAM","PROGRESS","PROJECT","PROMISE","PROMPT","PROOF","PROPER","PROPERTY","PROPOSE","PROTECT","PROUD","PROVE","PROVIDE","PUBLIC","PULL","PULSE","PUMP","PUNCH","PUPIL","PURE","PURPLE","PURPOSE","PUSH","PUT","QUALITY","QUARTER","QUEEN","QUESTION","QUICK","QUIET","QUITE","QUOTE","RABBIT","RACE","RADIO","RAIL","RAIN","RAISE","RANGE","RANK","RAPID","RARE","RATE","RATHER","RAW","REACH","READ","READY","REAL","REALIZE","REALLY","REASON","RECEIVE","RECENT","RECIPE","RECORD","RED","REDUCE","REFER","REFLECT","REFORM","REFUSE","REGARD","REGION","REGULAR","RELATE","RELAX","RELEASE","RELEVANT","RELIEF","RELIGION","RELY","REMAIN","REMARK","REMEMBER","REMIND","REMOTE","REMOVE","RENT","REPAIR","REPEAT","REPLACE","REPLY","REPORT","REPRESENT","REPUBLIC","REQUEST","REQUIRE","RESCUE","RESEARCH","RESERVE","RESIST","RESOLVE","RESORT","RESOURCE","RESPECT","RESPOND","REST","RESULT","RETURN","REVEAL","REVIEW","REWARD","RICE","RICH","RIDE","RIFLE","RIGHT","RING","RISE","RISK","RIVER","ROAD","ROAST","ROB","ROCK","ROLE","ROLL","ROOF","ROOM","ROOT","ROPE","ROSE","ROUGH","ROUND","ROUTE","ROW","ROYAL","RUB","RUDE","RUG","RULE","RUN","RURAL","RUSH","SAD","SAFE","SAIL","SALAD","SALE","SALT","SAME","SAMPLE","SAND","SAT","SAVE","SAY","SCALE","SCARE","SCENE","SCHEME","SCHOOL","SCIENCE","SCOPE","SCORE","SCREAM","SCREEN","SCRIPT","SEA","SEARCH","SEASON","SEAT","SECOND","SECRET","SECTION","SECTOR","SECURE","SEE","SEED","SEEK","SEEM","SELECT","SELF","SELL","SEND","SENIOR","SENSE","SENTENCE","SEPARATE","SERIES","SERIOUS","SERVE","SERVICE","SESSION","SET","SETTLE","SEVEN","SEVERAL","SEVERE","SHADE","SHAKE","SHALL","SHAME","SHAPE","SHARE","SHARK","SHARP","SHE","SHEEP","SHEET","SHELF","SHELL","SHIELD","SHIFT","SHINE","SHIP","SHIRT","SHOCK","SHOE","SHOOT","SHOP","SHORE","SHORT","SHOT","SHOULD","SHOULDER","SHOUT","SHOW","SHOWER","SHUT","SICK","SIDE","SIGH","SIGHT","SIGN","SIGNAL","SILENCE","SILK","SILLY","SILVER","SIMILAR","SIMPLE","SINCE","SING","SINGLE","SINK","SIR","SISTER","SIT","SITE","SIX","SIZE","SKILL","SKIN","SKIRT","SKY","SLEEP","SLICE","SLIDE","SLIGHT","SLIM","SLIP","SLOPE","SLOW","SMALL","SMART","SMELL","SMILE","SMOKE","SMOOTH","SNAKE","SNAP","SNOW","SO","SOAP","SOCIAL","SOCIETY","SOCK","SOFT","SOIL","SOLAR","SOLDIER","SOLID","SOLVE","SOME","SON","SONG","SOON","SORRY","SORT","SOUL","SOUND","SOUP","SOURCE","SOUTH","SPACE","SPARE","SPEAK","SPECIAL","SPECIES","SPECIFIC","SPEECH","SPEED","SPELL","SPEND","SPENT","SPHERE","SPILL","SPIN","SPIRIT","SPITE","SPLIT","SPOKE","SPORT","SPOT","SPREAD","SPRING","SQUARE","STABLE","STAFF","STAGE","STAIR","STAND","STAR","STARE","START","STATE","STATION","STAY","STEADY","STEAK","STEAL","STEAM","STEEL","STEEP","STEER","STEM","STEP","STICK","STILL","STING","STOCK","STOMACH","STONE","STOOD","STOP","STORE","STORM","STORY","STOVE","STRAIGHT","STRANGE","STREAM","STREET","STRESS","STRETCH","STRICT","STRIKE","STRING","STRIP","STROKE","STRONG","STRUCK","STRUCTURE","STUDENT","STUDIO","STUDY","STUFF","STUPID","STYLE","SUBJECT","SUBMIT","SUBSTANCE","SUBWAY","SUCCEED","SUCCESS","SUCH","SUDDEN","SUFFER","SUGAR","SUGGEST","SUIT","SUMMER","SUN","SUPER","SUPPLY","SUPPORT","SUPPOSE","SURE","SURFACE","SURPRISE","SURROUND","SURVEY","SURVIVE","SWALLOW","SWAP","SWEAR","SWEAT","SWEEP","SWEET","SWIM","SWING","SWITCH","SWORD","SYMBOL","SYSTEM","TABLE","TAIL","TAKE","TALE","TALK","TALL","TANK","TAPE","TARGET","TASK","TASTE","TAX","TEA","TEACH","TEAM","TEAR","TECHNICAL","TEEN","TELL","TEMPERATURE","TEMPLE","TEN","TEND","TENNIS","TENT","TERM","TERRIBLE","TEST","TEXT","THAN","THANK","THAT","THE","THEIR","THEM","THEME","THEN","THEORY","THERE","THESE","THEY","THICK","THIN","THING","THINK","THIRD","THIS","THOROUGH","THOSE","THOUGH","THOUGHT","THOUSAND","THREAD","THREAT","THREE","THROAT","THROUGH","THROW","THUMB","THURSDAY","THUS","TICKET","TIDE","TIE","TIGHT","TIME","TIN","TINY","TIP","TIRED","TITLE","TO","TOAST","TODAY","TOE","TOGETHER","TOILET","TOKEN","TOLD","TOMATO","TOMORROW","TONE","TONGUE","TONIGHT","TOO","TOOL","TOOTH","TOP","TOPIC","TOTAL","TOUCH","TOUGH","TOUR","TOWARD","TOWER","TOWN","TOY","TRACE","TRACK","TRADE","TRAFFIC","TRAIL","TRAIN","TRAVEL","TREAT","TREE","TREND","TRIAL","TRIBE","TRICK","TRIP","TROOP","TROUBLE","TRUCK","TRUE","TRUST","TRUTH","TRY","TUBE","TUESDAY","TURN","TWELVE","TWENTY","TWICE","TWIN","TWO","TYPE","UGLY","ULTIMATE","UNABLE","UNCLE","UNDER","UNDERSTAND","UNION","UNIT","UNITED","UNIVERSE","UNIVERSITY","UNKNOWN","UNLESS","UNTIL","UP","UPON","UPPER","UPS","URBAN","USE","USED","USEFUL","USUAL","VACATION","VALLEY","VALUE","VAN","VARY","VAST","VEGETABLE","VEHICLE","VENTURE","VERB","VERY","VESSEL","VETERAN","VIA","VICTIM","VICTORY","VIDEO","VIEW","VILLAGE","VINE","VIOLENCE","VIRTUAL","VIRUS","VISIBLE","VISION","VISIT","VISITOR","VISUAL","VITAL","VOICE","VOLUME","VOTE","WAGE","WAIT","WAKE","WALK","WALL","WANDER","WANT","WAR","WARM","WARN","WASH","WASTE","WATCH","WATER","WAVE","WAY","WE","WEAK","WEALTH","WEAPON","WEAR","WEATHER","WEB","WEEK","WEIGH","WEIGHT","WELCOME","WELL","WEST","WET","WHAT","WHEEL","WHEN","WHERE","WHICH","WHILE","WHISPER","WHITE","WHO","WHOLE","WHOM","WHOSE","WHY","WIDE","WIFE","WILD","WILL","WIN","WIND","WINDOW","WINE","WING","WINNER","WINTER","WIPE","WIRE","WISE","WISH","WITH","WITHIN","WITHOUT","WOLF","WOMAN","WONDER","WOOD","WOOL","WORD","WORK","WORLD","WORRY","WORTH","WOULD","WOUND","WRAP","WRITE","WRITER","WRONG","YARD","YEAR","YELLOW","YES","YET","YOU","YOUNG","YOUR","YOUTH","ZERO","ZONE"] ;
+const WORD_SET=new Set(WORDS);
+const $=id=>document.getElementById(id);
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+const LETTERS="AAAAAAAAABBCCCDDDEEEEEEEEEEEEFFGGGHHIIIIIIIIIJKLLLLMMNNNNNNOOOOOOOOPPQRRRRRRSSSSTTTTTTUUUUVVWWXYYZ";
+function randLetter(rng){return LETTERS[Math.floor(rng()*LETTERS.length)]}
+function shuffleArr(a,rng){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));const t=a[i];a[i]=a[j];a[j]=t}return a}
+let size=6, grid=[], bloom=new Set(), sel=[], score=0, best=0, streak=0, wordsFound=0, plants=0, timer=null, timeLeft=180, mode="timed", started=false, soundOn=true, foundList=[], gardenFlowers=[];
+try{best=parseInt(localStorage.getItem("wordgrove_best")||"0",10)||0}catch(e){}
+$("best").textContent=best;
+const COLORS=["#ff6b9d","#ffd166","#2ee6a8","#7c5cff","#ff8a5c","#5cc8ff"];
+let audioCtx=null;
+function beep(f,d){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.connect(g);g.connect(audioCtx.destination);g.gain.setValueAtTime(0.08,audioCtx.currentTime);o.start();o.stop(audioCtx.currentTime+(d||0.08));}catch(e){}}
+function neighbours(i,j){const out=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){if(!dx&&!dy)continue;const x=i+dx,y=j+dy;if(x>=0&&y>=0&&x<size&&y<size)out.push(x*size+y)}return out}
+function makeGrid(seedStr){
+ const rng=mulberry32(hashStr(seedStr));
+ grid=Array(size*size).fill("");
+ const placed=[];
+ const candidates=shuffleArr(WORDS.filter(w=>w.length>=4&&w.length<=6),rng).slice(0,20);
+ for(const w of candidates){
+   if(placed.length>=3)break;
+   let ok=false;
+   for(let attempt=0;attempt<40&&!ok;attempt++){
+     let x=Math.floor(rng()*size),y=Math.floor(rng()*size);
+     const path=[x*size+y];let cx=x,cy=y,good=true;
+     for(let k=1;k<w.length;k++){
+       const ns=neighbours(cx,cy).filter(n=>!path.includes(n)&&grid[n]==="");
+       if(!ns.length){good=false;break}
+       const n=ns[Math.floor(rng()*ns.length)];path.push(n);cx=Math.floor(n/size);cy=n%size;
+     }
+     if(good&&path.length===w.length){path.forEach((p,k)=>grid[p]=w[k]);placed.push(w);ok=true}
+   }
+ }
+ for(let i=0;i<grid.length;i++)if(!grid[i])grid[i]=randLetter(rng);
+ bloom=new Set();while(bloom.size<3)bloom.add(Math.floor(rng()*grid.length));
+}
+function render(){
+ $("score").textContent=score;$("best").textContent=best;
+ $("level").textContent=Math.floor(wordsFound/5)+1;
+ const seasons=["Spring","Summer","Autumn","Winter"];
+ $("season").textContent=seasons[Math.min(3,Math.floor(wordsFound/5))];
+ $("goal").textContent=plants+"/12";
+ $("time").textContent=mode==="endless"?"--":timeLeft;
+ $("streak").textContent=streak;
+ $("combo").textContent="x"+(1+Math.min(streak,4)*0.25).toFixed(2).replace(/\.?0+$/,"");
+ $("goalText").textContent=mode==="endless"?"Endless mode: no clock. Grow the biggest garden you can.":"Goal: 12 plants or 500 points before the clock runs out.";
+ const g=$("grid");g.style.gridTemplateColumns="repeat("+size+",56px)";g.innerHTML="";
+ grid.forEach((ch,i)=>{
+   const b=document.createElement("button");b.className="cell"+(sel.includes(i)?" sel":"")+(bloom.has(i)?" bloom":"");
+   b.textContent=ch;b.onclick=()=>clickCell(i);g.appendChild(b);
+ });
+ $("word").textContent=sel.map(i=>grid[i]).join("")||"—";
+ const gd=$("garden");gd.innerHTML="";
+ for(let i=0;i<12;i++){
+   const d=document.createElement("div");d.className="plot"+(gardenFlowers[i]?" grown":"");
+   if(gardenFlowers[i]){const f=document.createElement("div");f.className="flower";f.style.background=COLORS[i%COLORS.length];f.textContent=gardenFlowers[i].slice(0,2);d.appendChild(f);}else{d.textContent="empty plot"}
+   gd.appendChild(d);
+ }
+ $("found").innerHTML=foundList.length?foundList.map(w=>"<span>"+w+"</span>").join(""):'<span class="small">None yet — spell your first word!</span>';
+ document.querySelector("#bar i").style.width=Math.min(100,plants/12*100)+"%";
+ const th=$("themeSel");
+ [["summer",200],["autumn",400],["winter",600]].forEach(pair=>{
+   const opt=th.querySelector('option[value="'+pair[0]+'"]');
+   if(opt)opt.disabled=score<pair[1];
+ });
+}
+function msg(t,good){const m=$("msg");m.textContent=t;m.className=good?"good":"bad"}
+function clickCell(i){
+ if(!started){msg("Press Start growing first.",false);return}
+ const last=sel[sel.length-1];
+ if(sel.includes(i)){
+   if(i===last){sel.pop();beep(300,0.05)}
+   else{sel=sel.slice(0,sel.indexOf(i)+1)}
+ }else{
+   if(sel.length&&!neighbours(Math.floor(last/size),last%size).includes(i)){msg("Letters must touch the last letter.",false);return}
+   sel.push(i);beep(500+sel.length*40,0.05);
+ }
+ render();
+}
+function plantWord(){
+ if(!started)return;
+ const word=sel.map(i=>grid[i]).join("");
+ if(word.length<3){msg("Too short — words need 3 letters or more.",false);streak=0;render();return}
+ if(foundList.includes(word)){msg("You already planted “"+word+"”.",false);streak=0;sel=[];render();return}
+ if(!WORD_SET.has(word)){msg("“"+word+"” is not in the garden dictionary — try again.",false);streak=0;sel=[];beep(180,0.15);render();return}
+ const isBloom=sel.some(i=>bloom.has(i));
+ const mult=1+Math.min(streak,4)*0.25;
+ let gained=Math.round(word.length*10*mult*(isBloom?2:1));
+ if(word.length>=6)gained+=20;
+ score+=gained;wordsFound++;plants++;streak++;
+ foundList.push(word);gardenFlowers.push(word);
+ if(score>best){best=score;try{localStorage.setItem("wordgrove_best",String(best))}catch(e){}}
+ beep(660,0.1);setTimeout(()=>beep(880,0.12),90);
+ msg("Planted “"+word+"”! +"+gained+" points"+(isBloom?" — bloom plot, double!":"")+"  Streak "+streak,true);
+ const rng=mulberry32((hashStr(word)+Date.now()%100000)>>>0);
+ sel.forEach(i=>{grid[i]=randLetter(rng);bloom.delete(i)});
+ while(bloom.size<3)bloom.add(Math.floor(Math.random()*grid.length));
+ sel=[];
+ if(plants>=12||score>=500){endGame(true);return}
+ render();
+}
+// Find a dictionary word that can be spelled on the current grid, as a path of
+// touching cells. Used by screenshot staging (?shot=) so a staged scene always
+// shows a real, playable word. Prefer a path through a bloom plot when asked.
+function findWordOnGrid(preferBloom){
+  const path=[]; const used=new Set();
+  function dfs(word,k,idx){
+    if(k===word.length) return true;
+    const x=Math.floor(idx/size), y=idx%size;
+    for(const n of neighbours(x,y)){
+      if(used.has(n)||grid[n]!==word[k]) continue;
+      used.add(n); path.push(n);
+      if(dfs(word,k+1,n)) return true;
+      path.pop(); used.delete(n);
+    }
+    return false;
+  }
+  const cands=WORDS.filter(w=>w.length>=4&&w.length<=6);
+  for(const pass of (preferBloom?[true,false]:[false])){
+    for(const w of cands){
+      for(let i=0;i<grid.length;i++){
+        if(grid[i]!==w[0]) continue;
+        path.length=0; used.clear(); used.add(i); path.push(i);
+        if(dfs(w,1,i) && (!pass || path.some(p=>bloom.has(p)))) return {word:w, path:path.slice()};
+        path.length=0; used.clear();
+      }
+    }
+  }
+  return null;
+}
+// Screenshot staging, like the starter kit's ?shot= scenes: ?shot=start shows the
+// how-to-play screen, ?shot=play a word half-spelled, ?shot=bloom a planted word
+// on a bloom plot, ?shot=end the finished garden. Normal play (no ?shot=) is
+// untouched. Every staged scene is the real game playing itself with real clicks.
+function stageShot(){
+  const shot=new URLSearchParams(location.search).get('shot');
+  if(!shot||shot==='start') return;
+  $('modeSel').value='daily'; $('diffSel').value='normal';
+  startGame();
+  if(shot==='play'){
+    const f=findWordOnGrid(false);
+    if(f) f.path.forEach(i=>clickCell(i));
+  } else if(shot==='bloom'){
+    const f=findWordOnGrid(true);
+    if(f){ f.path.forEach(i=>clickCell(i)); plantWord(); }
+  } else if(shot==='end'){
+    for(let n=0;n<3;n++){
+      const f=findWordOnGrid(false);
+      if(!f||!started) break;
+      f.path.forEach(i=>clickCell(i)); plantWord();
+    }
+    endGame(true);
+    // Bring the end panel into view so a screenshot shows the result, not the
+    // how-to-play card above it.
+    $('end').scrollIntoView();
+  }
+}
+function startGame(){
+ mode=$("modeSel").value;
+ size=$("diffSel").value==="easy"?5:$("diffSel").value==="hard"?7:6;
+ const seedStr=mode==="daily"?new Date().toISOString().slice(0,10):String(Date.now());
+ makeGrid(seedStr);
+ score=0;streak=0;wordsFound=0;plants=0;foundList=[];gardenFlowers=[];sel=[];
+ timeLeft=180;started=true;
+ $("end").style.display="none";
+ $("dailyNote").textContent=mode==="daily"?("Daily seed: "+new Date().toISOString().slice(0,10)+" — everyone gets the same garden today. Come back tomorrow for a new one."):"";
+ if(timer)clearInterval(timer);
+ if(mode!=="endless"){
+   timer=setInterval(()=>{timeLeft--;if(timeLeft<=0){timeLeft=0;render();endGame(false)}else render()},1000);
+ }
+ msg("Spell a word from touching letters, then Plant it.",true);
+ render();
+}
+function endGame(won){
+ if(timer)clearInterval(timer);started=false;
+ $("end").style.display="block";
+ $("endTitle").textContent=won?"Garden complete!":"Time's up!";
+ $("endScore").textContent="Score: "+score+"  •  Words planted: "+wordsFound+"  •  Plants: "+plants+"/12  •  Best streak: "+streak+"  •  Best score: "+best;
+ $("endDetail").textContent=won?"You hit the goal — 12 plants or 500 points. Your garden is in full bloom.":"Good growing — plant 12 flowers or reach 500 points next time. Try a new garden, or switch to Endless and keep going.";
+ render();
+}
+$("startBtn").onclick=startGame;
+$("againBtn").onclick=startGame;
+$("newBtn").onclick=startGame;
+$("submitBtn").onclick=plantWord;
+$("clearBtn").onclick=()=>{sel=[];render()};
+$("soundBtn").onclick=function(){soundOn=!soundOn;this.textContent="Sound: "+(soundOn?"on":"off")};
+$("themeSel").onchange=function(){document.body.setAttribute("data-theme",this.value)};
+$("endlessBtn").onclick=()=>{$("modeSel").value="endless";startGame()};
+document.addEventListener("keydown",e=>{
+ if(!started)return;
+ if(e.key==="Enter")plantWord();
+ else if(e.key==="Escape"){sel=[];render()}
+});
+makeGrid("wordgrove-start");
+render();
+stageShot();
+</script></body></html>
