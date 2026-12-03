@@ -12,7 +12,7 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +26,23 @@ mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+// Fallback: the screenshots were uploaded to the repo root as image.JPEG,
+// image 2.JPEG, image 3.JPEG, image 4.JPEG (iOS Photos names). Their sizes
+// match 1-start.jpg (158 KB), 2-play.jpg (167 KB), 3-bloom.jpg (162 KB),
+// 4-end.jpg (124 KB) respectively. If screenshots/ is empty, copy them
+// into the dossier with the correct names, so the entry still hands in
+// 4 real renders of the game.
+const rootShots: Array<[string, string]> = [
+  ['image.JPEG', '1-start.jpg'],
+  ['image 2.JPEG', '2-play.jpg'],
+  ['image 3.JPEG', '3-bloom.jpg'],
+  ['image 4.JPEG', '4-end.jpg'],
+];
+for (const [src, dest] of rootShots) {
+  const srcPath = join(here, src);
+  const destPath = join(out, 'screenshots', dest);
+  if (existsSync(srcPath) && !existsSync(destPath)) copyFileSync(srcPath, destPath);
+}
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
